@@ -309,7 +309,7 @@ class _MainScreenState extends State<MainScreen> {
         onReopen: _reopenManga,
         onDelete: _deleteManga,
       ),
-      const AccountScreen(),
+      AccountScreen(mangas: _myAllMangas),
     ];
 
     return Scaffold(
