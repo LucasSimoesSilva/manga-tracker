@@ -1,2 +1,0 @@
-/api/*  https://api.mangadex.org/:splat  200
-/covers/*  https://uploads.mangadex.org/covers/:splat  200

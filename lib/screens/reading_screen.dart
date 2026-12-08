@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/manga.dart';
+import '../widgets/edit_manga_dialog.dart';
 
 class ReadingScreen extends StatelessWidget {
   final List<Manga> mangas;
   final Function(Manga) onIncrement;
   final Function(Manga) onDecrement;
   final Function(Manga) onComplete;
-  final Function(Manga, int) onUpdateTotal;
-  final Function(Manga, int) onUpdateCurrent;
   final Function(Manga, String) onUpdateUrl;
   final Function(Manga) onDelete;
+  final Future<void> Function({
+    required Manga manga,
+    required String title,
+    required String coverUrl,
+    required String type,
+    required String status,
+    required int currentChapter,
+    required int totalChapters,
+    required String? readingUrl,
+    required bool isCompleted,
+  })
+  onUpdateManga;
 
   const ReadingScreen({
     super.key,
@@ -18,9 +29,8 @@ class ReadingScreen extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
     required this.onComplete,
-    required this.onUpdateTotal,
-    required this.onUpdateCurrent,
     required this.onUpdateUrl,
+    required this.onUpdateManga,
     required this.onDelete,
   });
 
@@ -41,9 +51,8 @@ class ReadingScreen extends StatelessWidget {
           onIncrement: onIncrement,
           onDecrement: onDecrement,
           onComplete: onComplete,
-          onUpdateTotal: onUpdateTotal,
-          onUpdateCurrent: onUpdateCurrent,
           onUpdateUrl: onUpdateUrl,
+          onUpdateManga: onUpdateManga,
           onDelete: onDelete,
         );
       },
@@ -56,10 +65,20 @@ class ReadingMangaCard extends StatefulWidget {
   final Function(Manga) onIncrement;
   final Function(Manga) onDecrement;
   final Function(Manga) onComplete;
-  final Function(Manga, int) onUpdateTotal;
-  final Function(Manga, int) onUpdateCurrent;
   final Function(Manga, String) onUpdateUrl;
   final Function(Manga) onDelete;
+  final Future<void> Function({
+    required Manga manga,
+    required String title,
+    required String coverUrl,
+    required String type,
+    required String status,
+    required int currentChapter,
+    required int totalChapters,
+    required String? readingUrl,
+    required bool isCompleted,
+  })
+  onUpdateManga;
 
   const ReadingMangaCard({
     super.key,
@@ -67,9 +86,8 @@ class ReadingMangaCard extends StatefulWidget {
     required this.onIncrement,
     required this.onDecrement,
     required this.onComplete,
-    required this.onUpdateTotal,
-    required this.onUpdateCurrent,
     required this.onUpdateUrl,
+    required this.onUpdateManga,
     required this.onDelete,
   });
 
@@ -82,7 +100,7 @@ class _ReadingMangaCardState extends State<ReadingMangaCard> {
 
   void _triggerFlash() {
     setState(() {
-      _cardColor = const Color(0x33fffffe4f);
+      _cardColor = const Color(0x33FFFE4F);
     });
     Future.delayed(const Duration(milliseconds: 150), () {
       if (mounted) {
@@ -139,75 +157,6 @@ class _ReadingMangaCardState extends State<ReadingMangaCard> {
     );
   }
 
-  void _showEditChaptersDialog(BuildContext context, Manga manga) {
-    final TextEditingController controllerTotalChap = TextEditingController(
-      text: manga.totalChapters.toString(),
-    );
-    final TextEditingController controllerCurrentChap = TextEditingController(
-      text: (manga.currentChapter + 1).toString(),
-    );
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text('Edit Chapters for ${manga.title}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              TextField(
-                controller: controllerTotalChap,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Latest Available Chapter',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controllerCurrentChap,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Next Chapter to Read',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final newTotal =
-                    int.tryParse(controllerTotalChap.text) ??
-                    manga.totalChapters;
-                widget.onUpdateTotal(manga, newTotal);
-
-                final nextChapterValue =
-                    int.tryParse(controllerCurrentChap.text) ??
-                    (manga.currentChapter + 1);
-                int newCurrent = nextChapterValue - 1;
-                if (newCurrent < 0) {
-                  newCurrent = 0;
-                }
-                widget.onUpdateCurrent(manga, newCurrent);
-
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).primaryColor,
-                foregroundColor: Colors.black,
-              ),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -348,6 +297,22 @@ class _ReadingMangaCardState extends State<ReadingMangaCard> {
                               constraints: const BoxConstraints(),
                               padding: EdgeInsets.zero,
                             ),
+                            const SizedBox(width: 12),
+                            IconButton(
+                              onPressed: () => showDialog(
+                                context: context,
+                                builder: (_) => EditMangaDialog(
+                                  manga: widget.manga,
+                                  onSave: widget.onUpdateManga,
+                                ),
+                              ),
+                              icon: const Icon(Icons.edit),
+                              color: Colors.grey,
+                              iconSize: 20,
+                              constraints: const BoxConstraints(),
+                              padding: EdgeInsets.zero,
+                            ),
+                            const SizedBox(width: 12),
                           ],
                         ),
                       ],
@@ -367,26 +332,12 @@ class _ReadingMangaCardState extends State<ReadingMangaCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        GestureDetector(
-                          onTap: () =>
-                              _showEditChaptersDialog(context, widget.manga),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Ch. ${widget.manga.currentChapter + 1} / ${widget.manga.totalChapters}',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white70,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.edit,
-                                size: 14,
-                                color: Colors.grey,
-                              ),
-                            ],
+                        Text(
+                          'Ch. ${widget.manga.currentChapter + 1} / ${widget.manga.totalChapters}',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white70,
                           ),
                         ),
                         Row(

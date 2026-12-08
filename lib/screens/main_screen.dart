@@ -5,7 +5,7 @@ import 'reading_screen.dart';
 import 'up_to_date_screen.dart';
 import 'completed_screen.dart';
 import 'account_screen.dart';
-import 'search_screen.dart';
+import 'add_manga_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -68,8 +68,9 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _incrementChapter(Manga manga) async {
-    if (manga.totalChapters > 0 && manga.currentChapter >= manga.totalChapters)
+    if (manga.totalChapters > 0 && manga.currentChapter >= manga.totalChapters) {
       return;
+    }
     final nextChapter = manga.currentChapter + 1;
     final nowString = DateTime.now().toIso8601String();
     try {
@@ -116,45 +117,6 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  Future<void> _updateTotalChapters(Manga manga, int newTotal) async {
-    try {
-      await supabase
-          .from('mangas')
-          .update({'total_chapters': newTotal})
-          .eq('id', manga.id);
-
-      setState(() {
-        manga.totalChapters = newTotal;
-      });
-    } catch (e) {
-      setState(() {
-        manga.totalChapters = newTotal;
-      });
-    }
-  }
-
-  Future<void> _updateCurrentChapter(Manga manga, int newCurrent) async {
-    try {
-      await supabase
-          .from('mangas')
-          .update({'current_chapter': newCurrent})
-          .eq('id', manga.id);
-
-      setState(() {
-        manga.currentChapter = newCurrent;
-      });
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating chapter: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
   Future<void> _updateReadingUrl(Manga manga, String newUrl) async {
     try {
       await supabase
@@ -170,6 +132,43 @@ class _MainScreenState extends State<MainScreen> {
         manga.readingUrl = newUrl;
       });
     }
+  }
+
+  Future<void> _updateManga({
+    required Manga manga,
+    required String title,
+    required String coverUrl,
+    required String type,
+    required String status,
+    required int currentChapter,
+    required int totalChapters,
+    required String? readingUrl,
+    required bool isCompleted,
+  }) async {
+    await supabase
+        .from('mangas')
+        .update({
+          'title': title,
+          'cover_url': coverUrl,
+          'type': type,
+          'status': status,
+          'current_chapter': currentChapter,
+          'total_chapters': totalChapters,
+          'reading_url': readingUrl,
+          'is_completed': isCompleted,
+        })
+        .eq('id', manga.id);
+
+    setState(() {
+      manga.title = title;
+      manga.coverUrl = coverUrl;
+      manga.type = type;
+      manga.status = status;
+      manga.currentChapter = currentChapter;
+      manga.totalChapters = totalChapters;
+      manga.readingUrl = readingUrl;
+      manga.isCompleted = isCompleted;
+    });
   }
 
   Future<void> _completeManga(Manga manga) async {
@@ -231,7 +230,7 @@ class _MainScreenState extends State<MainScreen> {
       await supabase.from('mangas').insert({
         'id': manga.id,
         'title': manga.title,
-        'cover_url': manga.rawCoverUrl,
+        'cover_url': manga.coverUrl,
         'type': manga.type,
         'status': manga.status,
         'current_chapter': manga.currentChapter,
@@ -291,8 +290,7 @@ class _MainScreenState extends State<MainScreen> {
         onIncrement: _incrementChapter,
         onDecrement: _decrementChapter,
         onComplete: _completeManga,
-        onUpdateTotal: _updateTotalChapters,
-        onUpdateCurrent: _updateCurrentChapter,
+        onUpdateManga: _updateManga,
         onUpdateUrl: _updateReadingUrl,
         onDelete: _deleteManga,
       ),
@@ -300,7 +298,7 @@ class _MainScreenState extends State<MainScreen> {
         mangas: upToDateMangas,
         onComplete: _completeManga,
         onDecrement: _decrementChapter,
-        onUpdateTotal: _updateTotalChapters,
+        onUpdateManga: _updateManga,
         onUpdateUrl: _updateReadingUrl,
         onDelete: _deleteManga,
       ),
@@ -308,6 +306,7 @@ class _MainScreenState extends State<MainScreen> {
         mangas: completedMangas,
         onReopen: _reopenManga,
         onDelete: _deleteManga,
+        onUpdateManga: _updateManga,
       ),
       AccountScreen(mangas: _myAllMangas),
     ];
@@ -320,13 +319,13 @@ class _MainScreenState extends State<MainScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: const Icon(Icons.add),
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) =>
-                      SearchScreen(onMangaAdded: _addMangaToList),
+                      AddMangaScreen(onMangaAdded: _addMangaToList),
                 ),
               );
             },

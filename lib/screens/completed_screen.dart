@@ -1,22 +1,37 @@
 import 'package:flutter/material.dart';
 import '../models/manga.dart';
+import '../widgets/edit_manga_dialog.dart';
 
 class CompletedScreen extends StatelessWidget {
   final List<Manga> mangas;
   final Function(Manga) onReopen;
   final Function(Manga) onDelete;
+  final Future<void> Function({
+    required Manga manga,
+    required String title,
+    required String coverUrl,
+    required String type,
+    required String status,
+    required int currentChapter,
+    required int totalChapters,
+    required String? readingUrl,
+    required bool isCompleted,
+  })
+  onUpdateManga;
 
   const CompletedScreen({
     super.key,
     required this.mangas,
     required this.onReopen,
     required this.onDelete,
+    required this.onUpdateManga,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (mangas.isEmpty)
+    if (mangas.isEmpty) {
       return const Center(child: Text('You have not completed any manga.'));
+    }
 
     return ListView.builder(
       padding: const EdgeInsets.all(12.0),
@@ -117,13 +132,37 @@ class CompletedScreen extends StatelessWidget {
                                 letterSpacing: 1.2,
                               ),
                             ),
-                            IconButton(
-                              onPressed: () => onReopen(manga),
-                              icon: const Icon(Icons.settings_backup_restore),
-                              color: Colors.grey,
-                              iconSize: 20,
-                              constraints: const BoxConstraints(),
-                              padding: EdgeInsets.zero,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  onPressed: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (context) => EditMangaDialog(
+                                        manga: manga,
+                                        onSave: onUpdateManga,
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.edit),
+                                  color: Colors.grey,
+                                  iconSize: 20,
+                                  constraints: const BoxConstraints(),
+                                  padding: EdgeInsets.zero,
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  onPressed: () => onReopen(manga),
+                                  icon: const Icon(
+                                    Icons.settings_backup_restore,
+                                  ),
+                                  color: Colors.grey,
+                                  iconSize: 20,
+                                  constraints: const BoxConstraints(),
+                                  padding: EdgeInsets.zero,
+                                ),
+                              ],
                             ),
                           ],
                         ),

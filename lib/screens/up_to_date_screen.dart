@@ -1,23 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/manga.dart';
+import '../widgets/edit_manga_dialog.dart';
 
 class UpToDateScreen extends StatelessWidget {
   final List<Manga> mangas;
   final Function(Manga) onComplete;
   final Function(Manga) onDecrement;
-  final Function(Manga, int) onUpdateTotal;
   final Function(Manga, String) onUpdateUrl;
   final Function(Manga) onDelete;
+  final Future<void> Function({
+    required Manga manga,
+    required String title,
+    required String coverUrl,
+    required String type,
+    required String status,
+    required int currentChapter,
+    required int totalChapters,
+    required String? readingUrl,
+    required bool isCompleted,
+  })
+  onUpdateManga;
 
   const UpToDateScreen({
     super.key,
     required this.mangas,
     required this.onComplete,
     required this.onDecrement,
-    required this.onUpdateTotal,
     required this.onUpdateUrl,
     required this.onDelete,
+    required this.onUpdateManga,
   });
 
   Future<void> _launchUrl(String urlString) async {
@@ -66,53 +78,13 @@ class UpToDateScreen extends StatelessWidget {
     );
   }
 
-  void _showEditTotalDialog(BuildContext context, Manga manga) {
-    final TextEditingController controller = TextEditingController(
-      text: manga.totalChapters.toString(),
-    );
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text('Edit Total for ${manga.title}'),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Latest Available Chapter',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final newTotal =
-                    int.tryParse(controller.text) ?? manga.totalChapters;
-                onUpdateTotal(manga, newTotal);
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).primaryColor,
-                foregroundColor: Colors.black,
-              ),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (mangas.isEmpty)
+    if (mangas.isEmpty) {
       return const Center(
         child: Text('You are not up to date with any manga.'),
       );
+    }
 
     return ListView.builder(
       padding: const EdgeInsets.all(12.0),
@@ -247,6 +219,21 @@ class UpToDateScreen extends StatelessWidget {
                                   constraints: const BoxConstraints(),
                                   padding: EdgeInsets.zero,
                                 ),
+                                IconButton(
+                                  onPressed: () => showDialog(
+                                    context: context,
+                                    builder: (_) => EditMangaDialog(
+                                      manga: manga,
+                                      onSave: onUpdateManga,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.edit),
+                                  color: Colors.grey,
+                                  iconSize: 20,
+                                  constraints: const BoxConstraints(),
+                                  padding: EdgeInsets.zero,
+                                ),
+                                const SizedBox(width: 12),
                               ],
                             ),
                           ],
@@ -266,25 +253,12 @@ class UpToDateScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            GestureDetector(
-                              onTap: () => _showEditTotalDialog(context, manga),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'Last Read: ${manga.currentChapter} / ${manga.totalChapters}',
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.edit,
-                                    size: 14,
-                                    color: Colors.grey,
-                                  ),
-                                ],
+                            Text(
+                              'Last Read: ${manga.currentChapter} / ${manga.totalChapters}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white70,
                               ),
                             ),
                             Row(
