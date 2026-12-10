@@ -44,7 +44,7 @@
 In the terminal:
 ```
 # Clone the project
-git clone [https://github.com/SEU_USUARIO/manga-tracker.git](https://github.com/SEU_USUARIO/manga-tracker.git)  
+git clone https://github.com/SEU_USUARIO/manga-tracker.git
 
 # Go to the project folder  
 cd manga-tracker
